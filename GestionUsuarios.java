@@ -2,6 +2,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
 
+//000000000000
+
 public class GestionUsuarios {
     private final List<Usuario> listaUsuarios;
 
