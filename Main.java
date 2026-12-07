@@ -8,123 +8,139 @@ public class Main {
 
     public static void main(String[] args) {
 
-        /*
-         * CREACIÓN DE OBJETOS Y ESTRUCTURAS
-         *
-         * Se crean las clases encargadas de administrar los módulos
-         * de usuarios y conductores.
-         *
-         * Main funciona como intermediario entre el usuario
-         * y las clases de gestión.
-         */
-
+        // Crear los administradores de cada módulo.
         GestionUsuarios gestion = new GestionUsuarios();
+        GestionConductores gestionConductores = new GestionConductores();
 
-        GestionConductores gestionConductores =
-                new GestionConductores();
-
-        // Lista general donde se almacenan los viajes.
+        // Lista general donde se almacenan las solicitudes de viaje.
         List<Viaje> listaViajes = new ArrayList<>();
 
-        // Scanner único para recibir los datos desde consola.
-        Scanner scanner = new Scanner(System.in);
+        // Un único Scanner para todo el programa.
+        try (Scanner scanner = new Scanner(System.in)) {
 
+            int opcion;
 
-        /*
-         * DATOS DE PRUEBA
-         *
-         * Se registra un usuario y un viaje de ejemplo
-         * para comprobar el funcionamiento del módulo.
-         */
-        gestion.registrarUsuario(
-                new Usuario("U001", "Ana Gómez",
-                        "555-1234", "ana@email.com")
-        );
+            do {
+                System.out.println("\n======================================");
+                System.out.println("              VIAJESGO");
+                System.out.println("======================================");
+                System.out.println("1. Administración de usuarios");
+                System.out.println("2. Administración de conductores");
+                System.out.println("0. Salir del programa");
 
-                // Registro de conductor de prueba.
-        String resultadoConductor = gestionConductores.registrarConductor(
-                "C001",                 // ID del conductor
-                "Christian Ruiz",       // Nombre completo
-                "6241234567",           // Teléfono
-                "Nissan Versa 2022",    // Vehículo
-                "BCS-123-A"              // Placas
-        );
+                opcion = leerEntero(scanner, "Selecciona un módulo: ");
 
-        // Main muestra el resultado del registro.
-        System.out.println(resultadoConductor);
+                switch (opcion) {
 
-        listaViajes.add(
-                new Viaje("V001", "U001", "Centro",
-                        "Norte", 12.5, "Completado")
-        );
-//es el menú principal que permite al usuario elegir entre el módulo de usuarios o conductores
+                    case 1:
+                        menuUsuarios(scanner, gestion, listaViajes);
+                        break;
+
+                    case 2:
+                        menuConductores(scanner, gestionConductores);
+                        break;
+
+                    case 0:
+                        System.out.println("Gracias por utilizar ViajesGo.");
+                        break;
+
+                    default:
+                        System.out.println("Opción no válida.");
+                }
+
+            } while (opcion != 0);
+        }
+    }
+
+    // =====================================================
+    // MÉTODOS GENERALES DE ENTRADA
+    // =====================================================
+
+    // Lee textos y evita que los campos queden vacíos.
+    private static String leerTexto(Scanner scanner, String mensaje) {
+
+        String dato;
+
+        do {
+            System.out.print(mensaje);
+            dato = scanner.nextLine().trim();
+
+            if (dato.isEmpty()) {
+                System.out.println("Error: Este campo es obligatorio.");
+            }
+
+        } while (dato.isEmpty());
+
+        return dato;
+    }
+
+    // Lee números enteros y controla entradas incorrectas.
+    private static int leerEntero(Scanner scanner, String mensaje) {
+
+        while (true) {
+
+            System.out.print(mensaje);
+            String entrada = scanner.nextLine().trim();
+
+            try {
+                return Integer.parseInt(entrada);
+
+            } catch (NumberFormatException e) {
+                System.out.println("Error: Introduce un número entero válido.");
+            }
+        }
+    }
+
+    // Lee números decimales y acepta punto o coma decimal.
+    private static double leerDecimal(Scanner scanner, String mensaje) {
+
+        while (true) {
+
+            System.out.print(mensaje);
+
+            String entrada = scanner.nextLine().trim()
+                    .replace(',', '.');
+
+            try {
+                double numero = Double.parseDouble(entrada);
+
+                if (Double.isFinite(numero) && numero > 0) {
+                    return numero;
+                }
+
+                System.out.println("La cantidad debe ser mayor que cero.");
+
+            } catch (NumberFormatException e) {
+                System.out.println("Error: Introduce una cantidad válida.");
+            }
+        }
+    }
+
+    // =====================================================
+    //                  MÓDULO DE USUARIOS
+    // =====================================================
+
+    public static void menuUsuarios(
+            Scanner scanner,
+            GestionUsuarios gestion,
+            List<Viaje> listaViajes) {
+
         int opcion;
 
         do {
 
             System.out.println("\n======================================");
-            System.out.println("              VIAJESGO");
+            System.out.println("        ADMINISTRACIÓN DE USUARIOS");
             System.out.println("======================================");
-            System.out.println("1. Administración de usuarios");
-            System.out.println("2. Administración de conductores");
-            System.out.println("0. Salir del programa");
-            System.out.print("Selecciona un módulo: ");
-
-            try {
-                opcion = Integer.parseInt(scanner.nextLine().trim());
-            } catch (NumberFormatException e) {
-                opcion = -1;
-            }
-
-            switch (opcion) {
-
-                case 1:
-                    menuUsuarios(scanner, gestion, listaViajes);
-                    break;
-
-                case 2:
-                    menuConductores(scanner, gestionConductores);
-                    break;
-
-                case 0:
-                    System.out.println("Gracias por utilizar ViajesGo.");
-                    break;
-
-                default:
-                    System.out.println("Opción no válida.");
-            }
-
-        } while (opcion != 0);
-
-        // Cerrar Scanner al finalizar el programa.
-        scanner.close();
-    }
-
-    /*
-     * Controla las operaciones del módulo de usuarios.
-     * Recibe las dependencias necesarias desde el método main.
-     */
-    public static void menuUsuarios(Scanner scanner,
-            GestionUsuarios gestion, List<Viaje> listaViajes) {
-
-        int opcion;
-
-        do {
-
-            System.out.println("\n===== ADMINISTRACIÓN DE USUARIOS =====");
             System.out.println("1. Registrar nuevo usuario");
             System.out.println("2. Consultar datos de usuario");
             System.out.println("3. Modificar información de usuario");
             System.out.println("4. Consultar historial de viajes");
-            System.out.println("5. Consultar cantidad total de viajes");
-            System.out.println("6. Volver al menú principal");
-            System.out.print("Selecciona una opción: ");
+            System.out.println("5. Consultar cantidad de viajes");
+            System.out.println("6. Registrar solicitud de viaje");
+            System.out.println("7. Volver al menú principal");
 
-            try {
-                opcion = Integer.parseInt(scanner.nextLine().trim());
-            } catch (NumberFormatException e) {
-                opcion = -1;
-            }
+            opcion = leerEntero(scanner, "Selecciona una opción: ");
 
             switch (opcion) {
 
@@ -149,6 +165,10 @@ public class Main {
                     break;
 
                 case 6:
+                    registrarSolicitudViaje(scanner, gestion, listaViajes);
+                    break;
+
+                case 7:
                     System.out.println("Volviendo al menú principal...");
                     break;
 
@@ -156,50 +176,28 @@ public class Main {
                     System.out.println("Opción no válida.");
             }
 
-        } while (opcion != 6);
+        } while (opcion != 7);
     }
 
-
-
+    // -----------------------------------------------------
     // 1. REGISTRAR USUARIO
+    // -----------------------------------------------------
 
-    /*
-     * Main solicita los datos y crea el objeto Usuario.
-     * GestionUsuarios recibe el objeto, valida el ID y lo registra.
-     * Devuelve true o false según el resultado.
-     */
-    private static void registrarUsuario(Scanner scanner,
+    private static void registrarUsuario(
+            Scanner scanner,
             GestionUsuarios gestion) {
 
         System.out.println("\n===== REGISTRAR USUARIO =====");
 
-        System.out.print("ID: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "ID: ");
+        String nombre = leerTexto(scanner, "Nombre completo: ");
+        String telefono = leerTexto(scanner, "Teléfono: ");
+        String correo = leerTexto(scanner, "Correo electrónico: ");
 
-        System.out.print("Nombre: ");
-        String nombre = scanner.nextLine().trim();
-
-        System.out.print("Teléfono: ");
-        String telefono = scanner.nextLine().trim();
-
-        System.out.print("Correo: ");
-        String correo = scanner.nextLine().trim();
-
-        // Validar que los campos no estén vacíos.
-        if (id.isEmpty() || nombre.isEmpty()
-                || telefono.isEmpty() || correo.isEmpty()) {
-
-            System.out.println("Error: Todos los campos son obligatorios.");
-            return;
-        }
-
-        // Crear el objeto con los datos recibidos.
         Usuario nuevo = new Usuario(id, nombre, telefono, correo);
 
-        // Enviar el objeto a la clase de gestión.
         boolean resultado = gestion.registrarUsuario(nuevo);
 
-        // Main muestra el resultado.
         if (resultado) {
             System.out.println("Usuario registrado exitosamente.");
         } else {
@@ -207,67 +205,53 @@ public class Main {
         }
     }
 
+    // -----------------------------------------------------
+    // 2. CONSULTAR USUARIO
+    // -----------------------------------------------------
 
-    // 2. CONSULTAR DATOS DEL USUARIO
-
-    /*
-     * Solicita el ID y recibe el objeto Usuario.
-     * La clase de gestión solamente devuelve los datos.
-     */
-    private static void consultarUsuario(Scanner scanner,
+    private static void consultarUsuario(
+            Scanner scanner,
             GestionUsuarios gestion) {
 
         System.out.println("\n===== CONSULTAR USUARIO =====");
 
-        System.out.print("Ingrese ID del usuario: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "Ingrese ID del usuario: ");
 
         Usuario usuario = gestion.consultarDatosUsuario(id);
 
         if (usuario != null) {
-            System.out.println("--- DATOS DEL USUARIO ---");
+            System.out.println("\n===== DATOS DEL USUARIO =====");
             System.out.println(usuario);
         } else {
             System.out.println("Usuario no encontrado.");
         }
     }
 
+    // -----------------------------------------------------
+    // 3. MODIFICAR USUARIO
+    // -----------------------------------------------------
 
-    // 3. MODIFICAR INFORMACIÓN DEL USUARIO
-
-    /*
-     * Main solicita los nuevos datos.
-     * GestionUsuarios realiza la modificación y devuelve un boolean.
-     */
-    private static void modificarUsuario(Scanner scanner,
+    private static void modificarUsuario(
+            Scanner scanner,
             GestionUsuarios gestion) {
 
         System.out.println("\n===== MODIFICAR USUARIO =====");
 
-        System.out.print("Ingrese ID del usuario: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "Ingrese ID del usuario: ");
 
-        // Comprobar que el usuario exista antes de solicitar cambios.
-        if (gestion.buscarUsuarioPorId(id) == null) {
+        Usuario usuario = gestion.buscarUsuarioPorId(id);
+
+        if (usuario == null) {
             System.out.println("Usuario no encontrado.");
             return;
         }
 
-        System.out.print("Nuevo nombre: ");
-        String nombre = scanner.nextLine().trim();
+        System.out.println("Ingrese los nuevos datos:");
 
-        System.out.print("Nuevo teléfono: ");
-        String telefono = scanner.nextLine().trim();
+        String nombre = leerTexto(scanner, "Nuevo nombre: ");
+        String telefono = leerTexto(scanner, "Nuevo teléfono: ");
+        String correo = leerTexto(scanner, "Nuevo correo: ");
 
-        System.out.print("Nuevo correo: ");
-        String correo = scanner.nextLine().trim();
-
-        if (nombre.isEmpty() || telefono.isEmpty() || correo.isEmpty()) {
-            System.out.println("Error: Todos los campos son obligatorios.");
-            return;
-        }
-
-        // Enviar los nuevos datos para realizar la modificación.
         boolean resultado = gestion.modificarInformacion(
                 id, nombre, telefono, correo
         );
@@ -279,67 +263,53 @@ public class Main {
         }
     }
 
-
+    // -----------------------------------------------------
     // 4. CONSULTAR HISTORIAL DE VIAJES
+    // -----------------------------------------------------
 
-    /*
-     * GestionUsuarios recibe el ID y la lista de viajes,
-     * filtra los registros y devuelve una pila Stack<Viaje>.
-     *
-     * Main comprueba el resultado y muestra los viajes.
-     */
-    private static void mostrarHistorial(Scanner scanner,
-            GestionUsuarios gestion, List<Viaje> listaViajes) {
+    private static void mostrarHistorial(
+            Scanner scanner,
+            GestionUsuarios gestion,
+            List<Viaje> listaViajes) {
 
         System.out.println("\n===== HISTORIAL DE VIAJES =====");
 
-        System.out.print("Ingrese ID del usuario: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "Ingrese ID del usuario: ");
 
-        // Recibir la pila devuelta por GestionUsuarios.
         Stack<Viaje> historial =
                 gestion.consultarHistorialViajes(id, listaViajes);
 
-        // Si devuelve null, el usuario no existe.
         if (historial == null) {
 
             System.out.println("Este usuario no existe.");
 
         } else if (historial.isEmpty()) {
 
-            // Si está vacía, el usuario no tiene viajes.
-            System.out.println("El usuario no tiene viajes en su historial.");
+            System.out.println("El usuario no tiene viajes registrados.");
 
         } else {
 
-            System.out.println("--- HISTORIAL DE VIAJES (ID: " + id + ") ---");
+            System.out.println("\n--- HISTORIAL DEL USUARIO " + id + " ---");
 
-            /*
-             * pop() obtiene y elimina el elemento superior de la pila.
-             * De esta manera se muestran los viajes en orden LIFO.
-             */
             while (!historial.isEmpty()) {
                 System.out.println(historial.pop());
             }
         }
     }
 
-
+    // -----------------------------------------------------
     // 5. CONSULTAR CANTIDAD DE VIAJES
+    // -----------------------------------------------------
 
-    /*
-     * GestionUsuarios cuenta los viajes y devuelve un número entero.
-     * Devuelve -1 cuando el usuario no existe.
-     */
-    private static void mostrarCantidadViajes(Scanner scanner,
-            GestionUsuarios gestion, List<Viaje> listaViajes) {
+    private static void mostrarCantidadViajes(
+            Scanner scanner,
+            GestionUsuarios gestion,
+            List<Viaje> listaViajes) {
 
         System.out.println("\n===== CANTIDAD DE VIAJES =====");
 
-        System.out.print("Ingrese ID del usuario: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "Ingrese ID del usuario: ");
 
-        // Recibir la cantidad calculada por GestionUsuarios.
         int cantidad =
                 gestion.consultarCantidadViajes(id, listaViajes);
 
@@ -347,23 +317,73 @@ public class Main {
             System.out.println("Este usuario no existe.");
         } else {
             System.out.println("El usuario " + id
-                    + " ha realizado un total de "
-                    + cantidad + " viaje(s).");
+                    + " tiene " + cantidad
+                    + " viaje(s) registrado(s).");
         }
     }
 
+    // -----------------------------------------------------
+    // 6. REGISTRAR SOLICITUD DE VIAJE
+    // -----------------------------------------------------
 
-    // =========================================================
-    //                  MÓDULO DE CONDUCTORES
-    // =========================================================
+    private static void registrarSolicitudViaje(
+            Scanner scanner,
+            GestionUsuarios gestion,
+            List<Viaje> listaViajes) {
 
-    /*
-     * Menú encargado de controlar todas las operaciones
-     * correspondientes al registro y administración de conductores.
-     *
-     * Los datos se solicitan desde Main y se envían a GestionConductores.
-     */
-    public static void menuConductores(Scanner scanner,
+        System.out.println("\n===== SOLICITAR VIAJE =====");
+
+        String idUsuario = leerTexto(scanner, "ID del usuario: ");
+
+        Usuario usuario = gestion.buscarUsuarioPorId(idUsuario);
+
+        if (usuario == null) {
+            System.out.println("No se puede solicitar el viaje.");
+            System.out.println("El usuario no está registrado.");
+            return;
+        }
+
+        String origen = leerTexto(scanner, "Lugar de origen: ");
+        String destino = leerTexto(scanner, "Lugar de destino: ");
+
+        if (origen.equalsIgnoreCase(destino)) {
+            System.out.println("El origen y el destino no pueden ser iguales.");
+            return;
+        }
+
+        double distancia = leerDecimal(
+                scanner, "Distancia estimada en kilómetros: "
+        );
+
+        // Generar un ID consecutivo.
+        String idViaje = String.format(
+                "V%03d", listaViajes.size() + 1
+        );
+
+        // Crear el objeto Viaje con los datos proporcionados.
+        Viaje nuevoViaje = new Viaje(
+                idViaje,
+                idUsuario,
+                origen,
+                destino,
+                distancia,
+                "Solicitado"
+        );
+
+        // Agregar la solicitud a la lista general.
+        listaViajes.add(nuevoViaje);
+
+        System.out.println("\n¡Solicitud registrada correctamente!");
+        System.out.println(nuevoViaje);
+        System.out.println("ID de solicitud: " + idViaje);
+    }
+
+    // =====================================================
+    //                MÓDULO DE CONDUCTORES
+    // =====================================================
+
+    public static void menuConductores(
+            Scanner scanner,
             GestionConductores gestionConductores) {
 
         int opcion;
@@ -371,7 +391,6 @@ public class Main {
         do {
 
             System.out.println("\n======================================");
-            System.out.println("              VIAJESGO");
             System.out.println("         CENTRO DE CONDUCTORES");
             System.out.println("======================================");
             System.out.println("1. Registrar nuevo conductor");
@@ -384,13 +403,8 @@ public class Main {
             System.out.println("8. Finalizar viaje en curso");
             System.out.println("9. Ver historial de viajes");
             System.out.println("0. Volver al menú principal");
-            System.out.print("Selecciona una opción: ");
 
-            try {
-                opcion = Integer.parseInt(scanner.nextLine().trim());
-            } catch (NumberFormatException e) {
-                opcion = -1;
-            }
+            opcion = leerEntero(scanner, "Selecciona una opción: ");
 
             switch (opcion) {
 
@@ -441,33 +455,21 @@ public class Main {
         } while (opcion != 0);
     }
 
-
+    // -----------------------------------------------------
     // 1. REGISTRAR CONDUCTOR
+    // -----------------------------------------------------
 
-    /*
-     * Main solicita los datos y los envía como parámetros.
-     * GestionConductores valida y registra al conductor.
-     * Devuelve un mensaje que Main imprime.
-     */
-    private static void registrarConductor(Scanner scanner,
+    private static void registrarConductor(
+            Scanner scanner,
             GestionConductores gestionConductores) {
 
         System.out.println("\n===== REGISTRAR CONDUCTOR =====");
 
-        System.out.print("ID del conductor: ");
-        String id = scanner.nextLine().trim();
-
-        System.out.print("Nombre completo: ");
-        String nombre = scanner.nextLine().trim();
-
-        System.out.print("Teléfono: ");
-        String telefono = scanner.nextLine().trim();
-
-        System.out.print("Vehículo: ");
-        String vehiculo = scanner.nextLine().trim();
-
-        System.out.print("Placas: ");
-        String placas = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "ID del conductor: ");
+        String nombre = leerTexto(scanner, "Nombre completo: ");
+        String telefono = leerTexto(scanner, "Teléfono: ");
+        String vehiculo = leerTexto(scanner, "Vehículo: ");
+        String placas = leerTexto(scanner, "Placas: ");
 
         String resultado = gestionConductores.registrarConductor(
                 id, nombre, telefono, vehiculo, placas
@@ -476,19 +478,16 @@ public class Main {
         System.out.println(resultado);
     }
 
+    // -----------------------------------------------------
+    // 2. MOSTRAR CONDUCTORES
+    // -----------------------------------------------------
 
-    // 2. CONSULTAR CONDUCTORES REGISTRADOS
-
-    /*
-     * Recibe la lista de conductores desde GestionConductores
-     * y Main se encarga de mostrar cada registro.
-     */
     private static void mostrarConductores(
             GestionConductores gestionConductores) {
 
         System.out.println("\n===== CONDUCTORES REGISTRADOS =====");
 
-        ArrayList<Conductor> conductores =
+        List<Conductor> conductores =
                 gestionConductores.consultarConductores();
 
         if (conductores.isEmpty()) {
@@ -501,16 +500,17 @@ public class Main {
         }
     }
 
+    // -----------------------------------------------------
+    // 3. BUSCAR CONDUCTOR
+    // -----------------------------------------------------
 
-    // 3. BUSCAR CONDUCTOR POR ID
-
-    private static void mostrarConductorPorID(Scanner scanner,
+    private static void mostrarConductorPorID(
+            Scanner scanner,
             GestionConductores gestionConductores) {
 
         System.out.println("\n===== BUSCAR CONDUCTOR =====");
 
-        System.out.print("Ingrese ID del conductor: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "Ingrese ID del conductor: ");
 
         Conductor conductor =
                 gestionConductores.buscarConductor(id);
@@ -518,57 +518,54 @@ public class Main {
         if (conductor != null) {
             mostrarInformacionConductor(conductor);
         } else {
-            System.out.println("No se encontró el conductor.");
+            System.out.println("Conductor no encontrado.");
         }
     }
 
-
+    // -----------------------------------------------------
     // 4. CONECTAR CONDUCTOR
+    // -----------------------------------------------------
 
-    /*
-     * GestionConductores valida el estado y lo agrega a la cola FIFO
-     * cuando puede conectarse.
-     */
-    private static void conectarConductor(Scanner scanner,
+    private static void conectarConductor(
+            Scanner scanner,
             GestionConductores gestionConductores) {
 
         System.out.println("\n===== CONECTAR CONDUCTOR =====");
 
-        System.out.print("Ingrese ID del conductor: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "Ingrese ID del conductor: ");
 
-        String resultado =
-                gestionConductores.conectarConductor(id);
+        String resultado = gestionConductores.conectarConductor(id);
 
         System.out.println(resultado);
     }
 
-
+    // -----------------------------------------------------
     // 5. DESCONECTAR CONDUCTOR
+    // -----------------------------------------------------
 
-    private static void desconectarConductor(Scanner scanner,
+    private static void desconectarConductor(
+            Scanner scanner,
             GestionConductores gestionConductores) {
 
         System.out.println("\n===== DESCONECTAR CONDUCTOR =====");
 
-        System.out.print("Ingrese ID del conductor: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "Ingrese ID del conductor: ");
 
-        String resultado =
-                gestionConductores.desconectarConductor(id);
+        String resultado = gestionConductores.desconectarConductor(id);
 
         System.out.println(resultado);
     }
 
-
+    // -----------------------------------------------------
     // 6. CONSULTAR CONDUCTORES DISPONIBLES
+    // -----------------------------------------------------
 
     private static void mostrarConductoresDisponibles(
             GestionConductores gestionConductores) {
 
         System.out.println("\n===== CONDUCTORES DISPONIBLES =====");
 
-        ArrayList<Conductor> disponibles =
+        List<Conductor> disponibles =
                 gestionConductores.consultarDisponibles();
 
         if (disponibles.isEmpty()) {
@@ -581,13 +578,10 @@ public class Main {
         }
     }
 
-
+    // -----------------------------------------------------
     // 7. ASIGNAR CONDUCTOR
+    // -----------------------------------------------------
 
-    /*
-     * GestionConductores obtiene al primer conductor de la cola FIFO.
-     * Devuelve el objeto asignado o null si no hay disponibles.
-     */
     private static void asignarConductor(
             GestionConductores gestionConductores) {
 
@@ -605,43 +599,41 @@ public class Main {
         mostrarInformacionConductor(conductor);
     }
 
-
+    // -----------------------------------------------------
     // 8. FINALIZAR VIAJE
+    // -----------------------------------------------------
 
-    /*
-     * Main solicita el ID y la descripción del viaje.
-     * GestionConductores registra el viaje en el historial
-     * y reincorpora al conductor a la cola FIFO.
-     */
-    private static void finalizarViaje(Scanner scanner,
+    private static void finalizarViaje(
+            Scanner scanner,
             GestionConductores gestionConductores) {
 
         System.out.println("\n===== FINALIZAR VIAJE =====");
 
-        System.out.print("ID del conductor: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "ID del conductor: ");
 
-        System.out.print("Descripción del viaje realizado: ");
-        String viaje = scanner.nextLine().trim();
+        String descripcion = leerTexto(
+                scanner, "Descripción del viaje realizado: "
+        );
 
         String resultado =
-                gestionConductores.finalizarViaje(id, viaje);
+                gestionConductores.finalizarViaje(id, descripcion);
 
         System.out.println(resultado);
     }
 
+    // -----------------------------------------------------
+    // 9. HISTORIAL DEL CONDUCTOR
+    // -----------------------------------------------------
 
-    // 9. CONSULTAR HISTORIAL DEL CONDUCTOR
-
-    private static void mostrarHistorialConductor(Scanner scanner,
+    private static void mostrarHistorialConductor(
+            Scanner scanner,
             GestionConductores gestionConductores) {
 
         System.out.println("\n===== HISTORIAL DE VIAJES =====");
 
-        System.out.print("Ingrese ID del conductor: ");
-        String id = scanner.nextLine().trim();
+        String id = leerTexto(scanner, "Ingrese ID del conductor: ");
 
-        ArrayList<String> historial =
+        List<String> historial =
                 gestionConductores.consultarHistorial(id);
 
         if (historial == null) {
@@ -654,7 +646,7 @@ public class Main {
             return;
         }
 
-        System.out.println("--- HISTORIAL DEL CONDUCTOR ---");
+        System.out.println("\n--- HISTORIAL DEL CONDUCTOR ---");
 
         for (int i = 0; i < historial.size(); i++) {
             System.out.println((i + 1) + ". " + historial.get(i));
@@ -663,15 +655,12 @@ public class Main {
         System.out.println("Total de viajes: " + historial.size());
     }
 
+    // =====================================================
+    // MÉTODO AUXILIAR PARA MOSTRAR CONDUCTORES
+    // =====================================================
 
-    // MÉTODO AUXILIAR PARA MOSTRAR LOS DATOS DEL CONDUCTOR
-
-    /*
-     * Centraliza la impresión de los datos de un conductor.
-     * Se reutiliza en las consultas y asignaciones para evitar
-     * repetir las mismas instrucciones.
-     */
-    private static void mostrarInformacionConductor(Conductor conductor) {
+    private static void mostrarInformacionConductor(
+            Conductor conductor) {
 
         System.out.println("--------------------------------------");
         System.out.println("ID: " + conductor.getId());
@@ -682,5 +671,4 @@ public class Main {
         System.out.println("Estado: " + conductor.getEstado());
         System.out.println("--------------------------------------");
     }
-
 }
