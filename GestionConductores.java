@@ -2,364 +2,281 @@
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.Queue;
-import java.util.Scanner;
 
 public class GestionConductores {
 
+    /*
+     * Lista que almacena todos los conductores registrados
+     * en la plataforma ViajesGo.
+     */
     private ArrayList<Conductor> conductores;
+
+    /*
+     * Cola FIFO que almacena a los conductores disponibles.
+     * FIFO significa "primero en entrar, primero en salir".
+     * Esto permite asignar los viajes respetando el orden
+     * en el que los conductores se conectaron.
+     */
     private Queue<Conductor> colaConductores;
-    private Scanner scanner;
 
-    public GestionConductores(Scanner scanner) {
 
-        this.scanner = scanner;
+    /*
+     * Constructor:
+     * Inicializa la lista de conductores y la cola de disponibilidad.
+     *
+     * CAMBIO IMPORTANTE:
+     * Ya no recibe Scanner como parámetro porque esta clase
+     * no debe solicitar datos directamente al usuario.
+     */
+    public GestionConductores() {
         conductores = new ArrayList<>();
         colaConductores = new LinkedList<>();
     }
 
-    // Buscar conductor por su identificador
+
+    /*
+     * Busca un conductor mediante su ID.
+     *
+     * Recibe: el ID del conductor que queremos encontrar.
+     * Devuelve: el objeto Conductor si existe; de lo contrario, null.
+     *
+     * Este método permite reutilizar la búsqueda en otras operaciones,
+     * evitando repetir el mismo código varias veces.
+     */
     public Conductor buscarConductor(String id) {
 
         for (Conductor conductor : conductores) {
 
+            // Compara los ID sin distinguir entre mayúsculas y minúsculas.
             if (conductor.getId().equalsIgnoreCase(id)) {
                 return conductor;
             }
         }
 
+        // Si termina el recorrido y no encuentra coincidencias.
         return null;
     }
 
-    // Registrar un conductor
-    public void registrarConductor() {
 
-        System.out.println("\n===== REGISTRAR CONDUCTOR =====");
+    /*
+     * Registra un nuevo conductor.
+     *
+     * Recibe todos los datos desde Main.java.
+     * Aquí únicamente se validan los datos y se registra el conductor.
+     *
+     * Devuelve un mensaje indicando si el registro fue exitoso
+     * o si ocurrió algún problema.
+     */
+    public String registrarConductor(String id, String nombre,
+            String telefono, String vehiculo, String placas) {
 
-        System.out.print("Ingrese ID del conductor: ");
-        String id = scanner.nextLine().trim();
-
-        if (id.isEmpty()) {
-            System.out.println("El ID es obligatorio.");
-            return;
+        // Validar que el ID no esté vacío.
+        if (id == null || id.trim().isEmpty()) {
+            return "El ID es obligatorio.";
         }
 
+        // Evitar que se registren dos conductores con el mismo ID.
         if (buscarConductor(id) != null) {
-            System.out.println("Error: El ID ya se encuentra registrado.");
-            return;
+            return "Error: El ID ya se encuentra registrado.";
         }
 
-        System.out.print("Nombre completo: ");
-        String nombre = scanner.nextLine().trim();
+        // Comprobar que todos los campos tengan información.
+        if (nombre == null || nombre.trim().isEmpty()
+                || telefono == null || telefono.trim().isEmpty()
+                || vehiculo == null || vehiculo.trim().isEmpty()
+                || placas == null || placas.trim().isEmpty()) {
 
-        System.out.print("Telefono: ");
-        String telefono = scanner.nextLine().trim();
-
-        System.out.print("Vehiculo: ");
-        String vehiculo = scanner.nextLine().trim();
-
-        System.out.print("Placas: ");
-        String placas = scanner.nextLine().trim();
-
-        if (nombre.isEmpty() || telefono.isEmpty()
-                || vehiculo.isEmpty() || placas.isEmpty()) {
-
-            System.out.println("Error: Todos los campos son obligatorios.");
-            return;
+            return "Error: Todos los campos son obligatorios.";
         }
 
-        Conductor nuevo = new Conductor(
-                id, nombre, telefono, vehiculo, placas
-        );
+        // Crear el objeto con los datos recibidos.
+        Conductor nuevo = new Conductor(id, nombre, telefono, vehiculo, placas);
 
+        // Guardar el nuevo conductor en la lista general.
         conductores.add(nuevo);
 
-        System.out.println("¡Conductor registrado con éxito en ViajesGo!");
+        return "¡Conductor registrado con éxito en ViajesGo!";
     }
 
-    // Consultar todos los conductores registrados
-    public void consultarConductores() {
 
-        System.out.println("\n===== LISTA DE CONDUCTORES =====");
-
-        if (conductores.isEmpty()) {
-            System.out.println("No hay conductores registrados.");
-            return;
-        }
-
-        for (Conductor conductor : conductores) {
-            conductor.mostrarInformacion();
-        }
+    /*
+     * Devuelve la lista de conductores registrados.
+     *
+     * Se crea una copia de la lista para evitar que otras clases
+     * modifiquen directamente la lista interna de esta clase.
+     */
+    public ArrayList<Conductor> consultarConductores() {
+        return new ArrayList<>(conductores);
     }
 
-    // Buscar y mostrar un conductor
-    public void buscarPorID() {
 
-        System.out.println("\n===== BUSCAR CONDUCTOR =====");
-
-        System.out.print("Ingrese el ID del conductor: ");
-        String id = scanner.nextLine().trim();
+    /*
+     * Conecta a un conductor a la plataforma.
+     *
+     * Para conectarse, el conductor debe existir y encontrarse
+     * en estado "Desconectado".
+     *
+     * Si cumple las condiciones, cambia a "Disponible"
+     * y se agrega al final de la cola FIFO.
+     */
+    public String conectarConductor(String id) {
 
         Conductor conductor = buscarConductor(id);
 
-        if (conductor != null) {
-            conductor.mostrarInformacion();
-        } else {
-            System.out.println("No se encontro el conductor.");
-        }
-    }
-
-    // Conectar un conductor y agregarlo a la cola FIFO
-    public void conectarConductor() {
-
-        System.out.println("\n===== CONECTAR CONDUCTOR =====");
-
-        System.out.print("Ingrese el ID del conductor: ");
-        String id = scanner.nextLine().trim();
-
-        Conductor conductor = buscarConductor(id);
-
+        // Verificar que el conductor esté registrado.
         if (conductor == null) {
-            System.out.println("El conductor no existe.");
-            return;
+            return "El conductor no existe.";
         }
 
+        // Evitar conectar a alguien que ya está disponible u ocupado.
         if (!conductor.getEstado().equals("Desconectado")) {
-            System.out.println("El conductor no puede conectarse.");
-            System.out.println("Estado actual: " + conductor.getEstado());
-            return;
+            return "El conductor no puede conectarse. Estado actual: "
+                    + conductor.getEstado();
         }
 
+        // Actualizar su estado.
         conductor.setEstado("Disponible");
+
+        // Agregarlo al final de la cola de conductores disponibles.
         colaConductores.offer(conductor);
 
-        System.out.println("¡Ahora estás conectado a ViajesGo!");
-        System.out.println("Se agrego al final de la cola FIFO.");
+        return "Conductor conectado y agregado al final de la cola FIFO.";
     }
 
-    // Desconectar un conductor
-    public void desconectarConductor() {
 
-        System.out.println("\n===== DESCONECTAR CONDUCTOR =====");
-
-        System.out.print("Ingrese el ID del conductor: ");
-        String id = scanner.nextLine().trim();
+    /*
+     * Desconecta a un conductor de la plataforma.
+     *
+     * No se permite desconectar a un conductor que esté realizando
+     * un viaje, es decir, que tenga el estado "Ocupado".
+     */
+    public String desconectarConductor(String id) {
 
         Conductor conductor = buscarConductor(id);
 
         if (conductor == null) {
-            System.out.println("El conductor no existe.");
-            return;
+            return "El conductor no existe.";
         }
 
+        // Un conductor ocupado no puede desconectarse.
         if (conductor.getEstado().equals("Ocupado")) {
-            System.out.println("No se puede desconectar mientras realiza un viaje.");
-            return;
+            return "No se puede desconectar mientras realiza un viaje.";
         }
 
+        // Comprobar si ya estaba desconectado.
         if (conductor.getEstado().equals("Desconectado")) {
-            System.out.println("El conductor ya esta desconectado.");
-            return;
+            return "El conductor ya está desconectado.";
         }
 
+        // Eliminarlo de la cola de disponibles.
         colaConductores.remove(conductor);
+
+        // Cambiar su estado a desconectado.
         conductor.setEstado("Desconectado");
 
-        System.out.println("Has finalizado tu conexión con la plataforma.");
+        return "Has finalizado tu conexión con la plataforma.";
     }
 
-    // Consultar conductores disponibles
-    public void consultarDisponibles() {
 
-        System.out.println("\n===== CONDUCTORES DISPONIBLES =====");
-
-        if (colaConductores.isEmpty()) {
-            System.out.println("En este momento no hay conductores disponibles.");
-            return;
-        }
-
-        for (Conductor conductor : colaConductores) {
-            conductor.mostrarInformacion();
-        }
+    /*
+     * Consulta únicamente a los conductores que están disponibles.
+     *
+     * Devuelve una copia de la cola para que Main.java pueda
+     * recorrerla y mostrar sus elementos sin modificar la original.
+     */
+    public ArrayList<Conductor> consultarDisponibles() {
+        return new ArrayList<>(colaConductores);
     }
 
-    // Asignar conductor siguiendo FIFO
-    public void asignarConductor() {
 
-        System.out.println("\n===== ASIGNAR CONDUCTOR =====");
+    /*
+     * Asigna un conductor para realizar un viaje.
+     *
+     * La asignación utiliza poll(), que obtiene y elimina
+     * al primer conductor de la cola FIFO.
+     *
+     * Después, su estado cambia a "Ocupado".
+     *
+     * Devuelve el conductor asignado o null si no hay disponibles.
+     */
+    public Conductor asignarConductor() {
 
+        // Comprobar si existen conductores disponibles.
         if (colaConductores.isEmpty()) {
-            System.out.println("No hay conductores disponibles.");
-            return;
+            return null;
         }
 
+        // Obtener al primer conductor de la cola.
         Conductor conductor = colaConductores.poll();
 
+        // Cambiar su estado porque ahora tiene un viaje asignado.
         conductor.setEstado("Ocupado");
 
-        System.out.println("¡Se ha asignado un conductor al viaje!");
-        System.out.println("ID: " + conductor.getId());
-        System.out.println("Nombre: " + conductor.getNombre());
-        System.out.println("Vehiculo: " + conductor.getVehiculo());
-        System.out.println("Placas: " + conductor.getPlacas());
-        System.out.println("Estado: " + conductor.getEstado());
+        return conductor;
     }
 
-    // Finalizar viaje y reincorporar al conductor al final de la cola
-    public void finalizarViaje() {
 
-        System.out.println("\n===== FINALIZAR VIAJE =====");
-
-        System.out.print("Ingrese el ID del conductor: ");
-        String id = scanner.nextLine().trim();
+    /*
+     * Registra la finalización de un viaje.
+     *
+     * Recibe el ID del conductor y una descripción del viaje.
+     *
+     * Si el conductor está ocupado y la descripción es válida,
+     * se guarda el viaje en su historial.
+     *
+     * Finalmente, el conductor vuelve a estar disponible
+     * y se agrega al final de la cola FIFO.
+     */
+    public String finalizarViaje(String id, String viaje) {
 
         Conductor conductor = buscarConductor(id);
 
         if (conductor == null) {
-            System.out.println("El conductor no existe.");
-            return;
+            return "El conductor no existe.";
         }
 
+        // Solo un conductor ocupado puede finalizar un viaje.
         if (!conductor.getEstado().equals("Ocupado")) {
-            System.out.println("El conductor no tiene un viaje en curso.");
-            return;
+            return "El conductor no tiene un viaje en curso.";
         }
 
-        System.out.print("Descripcion del viaje realizado: ");
-        String viaje = scanner.nextLine().trim();
-
-        if (viaje.isEmpty()) {
-            System.out.println("La descripcion del viaje es obligatoria.");
-            return;
+        // Verificar que exista una descripción del viaje.
+        if (viaje == null || viaje.trim().isEmpty()) {
+            return "La descripción del viaje es obligatoria.";
         }
 
+        // Guardar la descripción en el historial del conductor.
         conductor.getHistorialViajes().add(viaje);
 
+        // El conductor vuelve a estar disponible.
         conductor.setEstado("Disponible");
+
+        // Se reincorpora al final de la cola, respetando FIFO.
         colaConductores.offer(conductor);
 
-        System.out.println("¡El viaje ha finalizado con éxito!");
-        //El conductor regreso al final de la cola FIFO
-        System.out.println("Se ha registrado el viaje en el historial del conductor.");
-        System.out.println("El conductor ha sido reincorporado al final de la cola FIFO.");
+        return "¡El viaje ha finalizado con éxito! "
+                + "El conductor fue reincorporado al final de la cola FIFO.";
     }
 
-    // Consultar historial de viajes de un conductor
-    public void consultarHistorial() {
 
-        System.out.println("\n===== HISTORIAL DE VIAJES =====");
-
-        System.out.print("Ingrese el ID del conductor: ");
-        String id = scanner.nextLine().trim();
+    /*
+     * Consulta el historial de viajes de un conductor.
+     *
+     * Recibe el ID del conductor.
+     * Devuelve una copia de su historial.
+     *
+     * Si el conductor no existe, devuelve null.
+     */
+    public ArrayList<String> consultarHistorial(String id) {
 
         Conductor conductor = buscarConductor(id);
 
         if (conductor == null) {
-            System.out.println("El conductor no existe.");
-            return;
+            return null;
         }
 
-        System.out.println("\nConductor: " + conductor.getNombre());
-        System.out.println("ID: " + conductor.getId());
-
-        ArrayList<String> historial = conductor.getHistorialViajes();
-
-        if (historial.isEmpty()) {
-
-            System.out.println("Este conductor no tiene viajes registrados.");
-
-        } else {
-
-            for (int i = 0; i < historial.size(); i++) {
-                System.out.println((i + 1) + ". " + historial.get(i));
-            }
-
-            System.out.println("Total de viajes: " + historial.size());
-        }
+        // Regresar una copia del historial para proteger el original.
+        return new ArrayList<>(conductor.getHistorialViajes());
     }
 
-    // Menu del modulo de conductores
-    public void menu() {
-
-        int opcion = -1;
-
-        do {
-
-            System.out.println("\n======================================");
-            System.out.println("              VIAJESGO");
-            System.out.println("         CENTRO DE CONDUCTORES");
-            System.out.println("======================================");
-            System.out.println("   Gestiona tu actividad en la plataforma");
-            System.out.println("--------------------------------------");
-
-            System.out.println("1. Registrar nuevo conductor");
-            System.out.println("2. Ver conductores registrados");
-            System.out.println("3. Buscar conductor");
-            System.out.println("4. Conectarse a la plataforma");
-            System.out.println("5. Desconectarse de la plataforma");
-            System.out.println("6. Ver conductores disponibles");
-            System.out.println("7. Asignar próximo viaje");
-            System.out.println("8. Finalizar viaje en curso");
-            System.out.println("9. Ver historial de viajes");
-            System.out.println("0. Volver al menú principal");
-
-          System.out.print("\n¿Qué operación deseas realizar? ");
-
-            try {
-
-                opcion = Integer.parseInt(scanner.nextLine());
-
-                switch (opcion) {
-
-                    case 1:
-                        registrarConductor();
-                        break;
-
-                    case 2:
-                        consultarConductores();
-                        break;
-
-                    case 3:
-                        buscarPorID();
-                        break;
-
-                    case 4:
-                        conectarConductor();
-                        break;
-
-                    case 5:
-                        desconectarConductor();
-                        break;
-
-                    case 6:
-                        consultarDisponibles();
-                        break;
-
-                    case 7:
-                        asignarConductor();
-                        break;
-
-                    case 8:
-                        finalizarViaje();
-                        break;
-
-                    case 9:
-                        consultarHistorial();
-                        break;
-
-                    case 0:
-                        System.out.println("Volviendo al inicio de ViajesGo...");
-                        break;
-
-                    default:
-                        System.out.println("Opcion no valida.");
-                }
-
-            } catch (NumberFormatException e) {
-
-                opcion = -1;
-                System.out.println("Error: Ingrese una opcion numerica.");
-            }
-
-        } while (opcion != 0);
-    }
 }

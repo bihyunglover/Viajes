@@ -57,15 +57,15 @@ public class Conductor {
         return historialViajes;
     }
 
-    public void mostrarInformacion() {
-
-        System.out.println("\n===== DATOS DEL CONDUCTOR =====");
-        System.out.println("ID: " + id);
-        System.out.println("Nombre: " + nombre);
-        System.out.println("Telefono: " + telefono);
-        System.out.println("Vehiculo: " + vehiculo);
-        System.out.println("Placas: " + placas);
-        System.out.println("Estado: " + estado);
-        System.out.println("===============================");
+    @Override
+    public String toString() {
+        return "\n===== DATOS DEL CONDUCTOR ====="
+                + "\nID: " + id
+                + "\nNombre: " + nombre
+                + "\nTelefono: " + telefono
+                + "\nVehiculo: " + vehiculo
+                + "\nPlacas: " + placas
+                + "\nEstado: " + estado
+                + "\n===============================";
     }
 }
