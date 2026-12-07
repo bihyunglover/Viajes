@@ -18,4 +18,4 @@ public class Viaje {
 
     @Override
     public String toString() {
-        return "Viaje ID: " + idViaje + " | Origen: " + origen + " -&gt; Destino: " + destino + " | Distancia: " + distancia + " km | Estado: " + estado; } }
+        return "Viaje ID: " + idViaje + " | Origen: " + origen + " -> Destino: " + destino + " | Distancia: " + distancia + " km | Estado: " + estado; } }

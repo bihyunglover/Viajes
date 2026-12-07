@@ -2,27 +2,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
 
-//000000000000
-
 public class GestionUsuarios {
     private final List<Usuario> listaUsuarios;
 
     public GestionUsuarios() {
-        this.listaUsuarios = new ArrayList<>();
+        listaUsuarios = new ArrayList<>();
     }
 
-    // 1. registro de nuevo usuario
+    // 1. Registrar usuario. Devuelve false si el ID ya existe.
     public boolean registrarUsuario(Usuario nuevoUsuario) {
         if (buscarUsuarioPorId(nuevoUsuario.getId()) != null) {
-            System.out.println("Error: Ya existe un usuario con el ID " + nuevoUsuario.getId());
             return false;
         }
         listaUsuarios.add(nuevoUsuario);
-        System.out.println("Usuario registrado exitosamente. ");
         return true;
     }
 
-    //2. buscar usuarios por id
+    // 2. Buscar usuario. Devuelve null si no existe.
     public Usuario buscarUsuarioPorId(String id) {
         for (Usuario u : listaUsuarios) {
             if (u.getId().equalsIgnoreCase(id)) {
@@ -32,57 +28,53 @@ public class GestionUsuarios {
         return null;
     }
 
-    //3. consultar los datos
+    // 3. Consultar datos. Devuelve el objeto, no lo imprime.
     public Usuario consultarDatosUsuario(String id) {
-        Usuario u = buscarUsuarioPorId(id);
-        return u;
+        return buscarUsuarioPorId(id);
     }
 
-    //4. modificar infopersornal
-    public void modificarInformacion(String id, String nuevoNombre, String nuevoTelefono, String nuevoCorreo) {
+    // 4. Modificar datos. Devuelve true si se actualizo el usuario.
+    public boolean modificarInformacion(String id, String nuevoNombre,
+            String nuevoTelefono, String nuevoCorreo) {
         Usuario u = buscarUsuarioPorId(id);
-        if (u != null) {
-            u.setNombre(nuevoNombre);
-            u.setTelefono(nuevoTelefono);
-            u.setCorreo(nuevoCorreo);
-            System.out.println("Información del usuario actualizada correctamente.");
-            return;
-        }
-        System.out.println("No se pudo modificar: Usuario no encontrado.");
-    }
-
-    //5. historial de viajes (si o si pilas)
-    public void consultarHistorialViajes(String idUsuario, List<Viaje> listaGeneralViajes) {
-        Usuario u = buscarUsuarioPorId(idUsuario);
         if (u == null) {
-            System.out.println("Este usuario no existe.");
-            return;
+            return false;
+        }
+        u.setNombre(nuevoNombre);
+        u.setTelefono(nuevoTelefono);
+        u.setCorreo(nuevoCorreo);
+        return true;
+    }
+
+    // 5. Construir la pila del historial. null indica usuario inexistente.
+    // Una pila vacia indica que el usuario existe, pero no tiene viajes.
+    public Stack<Viaje> consultarHistorialViajes(String idUsuario,
+            List<Viaje> listaGeneralViajes) {
+        if (buscarUsuarioPorId(idUsuario) == null) {
+            return null;
         }
         Stack<Viaje> pilaHistorial = new Stack<>();
-
         for (Viaje v : listaGeneralViajes) {
             if (v.getIdUsuario().equalsIgnoreCase(idUsuario)) {
                 pilaHistorial.push(v);
             }
         }
-        if (pilaHistorial.isEmpty()) {
-            System.out.println("El usuario no tiene viajes en su historial.");
-            return;
-        }
-        System.out.println("--- HISTORIAL DE VIAJES (ID: " + idUsuario + ") ---");
-        while (!pilaHistorial.isEmpty()) {
-            System.out.println(pilaHistorial.pop());
-        }
+        return pilaHistorial;
     }
 
-    //6. consultar viajes realizados
-    public void consultarCantidadViajes(String idUsuario, List<Viaje> listaGeneralViajes) {
+    // 6. Contar viajes asociados al usuario, como en el codigo original.
+    // Devuelve -1 si el usuario no existe.
+    public int consultarCantidadViajes(String idUsuario,
+            List<Viaje> listaGeneralViajes) {
+        if (buscarUsuarioPorId(idUsuario) == null) {
+            return -1;
+        }
         int contador = 0;
         for (Viaje v : listaGeneralViajes) {
             if (v.getIdUsuario().equalsIgnoreCase(idUsuario)) {
                 contador++;
             }
         }
-        System.out.println("El usuario " + idUsuario + " ha realizado un total de " + contador + " viaje(s).");
+        return contador;
     }
 }
