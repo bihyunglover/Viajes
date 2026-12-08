@@ -3,6 +3,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Stack;
+import java.util.Map;
 
 public class Main {
 
@@ -11,6 +12,7 @@ public class Main {
         // Crear los administradores de cada módulo.
         GestionUsuarios gestion = new GestionUsuarios();
         GestionConductores gestionConductores = new GestionConductores();
+        GestionMapa gestionMapa = new GestionMapa();
 
         // Lista general donde se almacenan las solicitudes de viaje.
         List<Viaje> listaViajes = new ArrayList<>();
@@ -26,6 +28,7 @@ public class Main {
                 System.out.println("======================================");
                 System.out.println("1. Administración de usuarios");
                 System.out.println("2. Administración de conductores");
+                System.out.println("3. Administración del mapa");
                 System.out.println("0. Salir del programa");
 
                 opcion = leerEntero(scanner, "Selecciona un módulo: ");
@@ -38,6 +41,10 @@ public class Main {
 
                     case 2:
                         menuConductores(scanner, gestionConductores);
+                        break;
+
+                    case 3:
+                        menuMapa(scanner, gestionMapa);
                         break;
 
                     case 0:
@@ -378,6 +385,185 @@ public class Main {
         System.out.println("ID de solicitud: " + idViaje);
     }
 
+
+    // =====================================================
+    // MÓDULO DEL MAPA
+    // =====================================================
+
+    public static void menuMapa(Scanner scanner, GestionMapa gestionMapa) {
+        int opcion;
+        do {
+            System.out.println("\n======================================");
+            System.out.println("        ADMINISTRACIÓN DEL MAPA");
+            System.out.println("======================================");
+            System.out.println("1. Mostrar todas las ubicaciones");
+            System.out.println("2. Registrar nueva ubicación");
+            System.out.println("3. Registrar conexión entre ubicaciones");
+            System.out.println("4. Consultar conexiones de una ubicación");
+            System.out.println("5. Mostrar el mapa en modo texto");
+            System.out.println("6. Calcular ruta más corta");
+            System.out.println("0. Volver al menú principal");
+            opcion = leerEntero(scanner, "Selecciona una opción: ");
+
+            switch (opcion) {
+                case 1:
+                    mostrarUbicaciones(gestionMapa);
+                    break;
+                case 2:
+                    registrarUbicacion(scanner, gestionMapa);
+                    break;
+                case 3:
+                    registrarConexion(scanner, gestionMapa);
+                    break;
+                case 4:
+                    consultarConexiones(scanner, gestionMapa);
+                    break;
+                case 5:
+                    mostrarMapa(gestionMapa);
+                    break;
+                case 6:
+                    calcularRuta(scanner, gestionMapa);
+                    break;
+                case 0:
+                    System.out.println("Volviendo al menú principal...");
+                    break;
+                default:
+                    System.out.println("Opción no válida.");
+            }
+        } while (opcion != 0);
+    }
+    // -----------------------------------------------------
+    // 1. MOSTRAR UBICACIONES
+    // -----------------------------------------------------
+    private static void mostrarUbicaciones(GestionMapa gestionMapa) {
+        System.out.println("\n===== UBICACIONES =====");
+        Map<String, String> ubicaciones = gestionMapa.obtenerUbicaciones();
+
+        if (ubicaciones.isEmpty()) {
+            System.out.println("No hay ubicaciones registradas.");
+            return;
+        }
+        for (Map.Entry<String, String> u : ubicaciones.entrySet()) {
+            System.out.println(u.getKey() + ". " + u.getValue());
+        }
+    }
+
+    // -----------------------------------------------------
+    // 2. REGISTRAR UBICACIÓN
+    // -----------------------------------------------------
+    private static void registrarUbicacion(Scanner scanner, GestionMapa gestionMapa) {
+        System.out.println("\n===== REGISTRAR UBICACIÓN =====");
+        String id = leerTexto(scanner, "ID de la ubicación (ej. H): ");
+        String nombre = leerTexto(scanner, "Nombre de la ubicación: ");
+
+        System.out.println(gestionMapa.registrarUbicacion(id, nombre));
+    }
+
+    // -----------------------------------------------------
+    // 3. REGISTRAR CONEXIÓN
+    // -----------------------------------------------------
+    private static void registrarConexion(Scanner scanner, GestionMapa gestionMapa) {
+        System.out.println("\n===== REGISTRAR CONEXIÓN =====");
+        mostrarUbicaciones(gestionMapa);
+
+        String origen = leerTexto(scanner, "ID de la ubicación de origen: ");
+        String destino = leerTexto(scanner, "ID de la ubicación de destino: ");
+        double distancia = leerDecimal(scanner, "Distancia en kilómetros: ");
+
+        System.out.println(gestionMapa.registrarConexion(origen, destino, distancia));
+    }
+
+    // -----------------------------------------------------
+    // 4. CONSULTAR CONEXIONES DE UNA UBICACIÓN
+    // -----------------------------------------------------
+    private static void consultarConexiones(Scanner scanner, GestionMapa gestionMapa) {
+        System.out.println("\n===== CONEXIONES DE UNA UBICACIÓN =====");
+        String id = leerTexto(scanner, "ID de la ubicación: ");
+
+        Map<String, Double> conexiones = gestionMapa.obtenerConexiones(id);
+
+        if (conexiones == null) {
+            System.out.println("La ubicación no existe.");
+            return;
+        }
+        if (conexiones.isEmpty()) {
+            System.out.println("Esta ubicación no tiene conexiones.");
+            return;
+        }
+
+        System.out.println("\nConexiones de " + gestionMapa.obtenerNombre(id) + ":");
+        for (Map.Entry<String, Double> c : conexiones.entrySet()) {
+            System.out.println("  -> " + gestionMapa.obtenerNombre(c.getKey())
+                    + " (" + c.getKey() + "): " + c.getValue() + " km");
+        }
+    }
+
+    // -----------------------------------------------------
+    // 5. MOSTRAR EL MAPA EN MODO TEXTO
+    // -----------------------------------------------------
+    private static void mostrarMapa(GestionMapa gestionMapa) {
+        System.out.println("\n===== MAPA DE LA CIUDAD =====");
+        Map<String, String> ubicaciones = gestionMapa.obtenerUbicaciones();
+
+        if (ubicaciones.isEmpty()) {
+            System.out.println("El mapa está vacío.");
+            return;
+        }
+
+        // Para cada ubicación se imprimen sus conexiones.
+        for (Map.Entry<String, String> u : ubicaciones.entrySet()) {
+            System.out.println(u.getValue() + " (" + u.getKey() + ")");
+            Map<String, Double> conexiones = gestionMapa.obtenerConexiones(u.getKey());
+
+            if (conexiones.isEmpty()) {
+                System.out.println("   (sin conexiones)");
+            }
+            for (Map.Entry<String, Double> c : conexiones.entrySet()) {
+                System.out.println("   -> " + gestionMapa.obtenerNombre(c.getKey())
+                        + " (" + c.getKey() + "): " + c.getValue() + " km");
+            }
+        }
+    }
+
+    // -----------------------------------------------------
+    // 6. CALCULAR RUTA MÁS CORTA
+    // -----------------------------------------------------
+    private static void calcularRuta(Scanner scanner, GestionMapa gestionMapa) {
+        System.out.println("\n===== CALCULAR RUTA MÁS CORTA =====");
+        mostrarUbicaciones(gestionMapa);
+
+        String origen = leerTexto(scanner, "ID de origen: ");
+        String destino = leerTexto(scanner, "ID de destino: ");
+
+        if (!gestionMapa.existeUbicacion(origen) || !gestionMapa.existeUbicacion(destino)) {
+            System.out.println("Alguna de las ubicaciones no existe.");
+            return;
+        }
+        if (origen.equalsIgnoreCase(destino)) {
+            System.out.println("El origen y el destino deben ser diferentes.");
+            return;
+        }
+
+        Ruta ruta = gestionMapa.calcularRutaMasCorta(origen, destino);
+
+        if (ruta == null) {
+            System.out.println("No hay una ruta disponible entre esas ubicaciones.");
+            return;
+        }
+
+        // Se convierten los IDs de la ruta a nombres para mostrarlos.
+        StringBuilder texto = new StringBuilder();
+        for (String id : ruta.getUbicaciones()) {
+            if (texto.length() > 0) {
+                texto.append(" -> ");
+            }
+            texto.append(gestionMapa.obtenerNombre(id));
+        }
+        System.out.println("\nRuta encontrada:");
+        System.out.println(texto);
+        System.out.println("Distancia total: " + ruta.getDistanciaTotal() + " km");
+    }
+    
     // =====================================================
     //                MÓDULO DE CONDUCTORES
     // =====================================================
