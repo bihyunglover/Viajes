@@ -1,4 +1,3 @@
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -14,8 +13,9 @@ public class Main {
         GestionConductores gestionConductores = new GestionConductores();
         GestionMapa gestionMapa = new GestionMapa();
 
-        // Lista general donde se almacenan las solicitudes de viaje.
-        List<Viaje> listaViajes = new ArrayList<>();
+        // Gestión de viajes: usa a los demás módulos para solicitar y administrar viajes.
+        GestionViajes gestionViajes =
+                new GestionViajes(gestion, gestionConductores, gestionMapa);
 
         // Un único Scanner para todo el programa.
         try (Scanner scanner = new Scanner(System.in)) {
@@ -29,6 +29,7 @@ public class Main {
                 System.out.println("1. Administración de usuarios");
                 System.out.println("2. Administración de conductores");
                 System.out.println("3. Administración del mapa");
+                System.out.println("4. Gestión de solicitudes de viaje");
                 System.out.println("0. Salir del programa");
 
                 opcion = leerEntero(scanner, "Selecciona un módulo: ");
@@ -36,7 +37,7 @@ public class Main {
                 switch (opcion) {
 
                     case 1:
-                        menuUsuarios(scanner, gestion, listaViajes);
+                        menuUsuarios(scanner, gestion, gestionViajes.consultarViajes());
                         break;
 
                     case 2:
@@ -45,6 +46,9 @@ public class Main {
 
                     case 3:
                         menuMapa(scanner, gestionMapa);
+                        break;
+                    case 4:
+                        menuViajes(scanner, gestionViajes, gestionMapa);
                         break;
 
                     case 0:
@@ -656,9 +660,7 @@ public class Main {
             System.out.println("4. Conectarse a la plataforma");
             System.out.println("5. Desconectarse de la plataforma");
             System.out.println("6. Ver conductores disponibles");
-            System.out.println("7. Asignar próximo viaje");
-            System.out.println("8. Finalizar viaje en curso");
-            System.out.println("9. Ver historial de viajes");
+            System.out.println("7. Ver historial de viajes");
             System.out.println("0. Volver al menú principal");
 
             opcion = leerEntero(scanner, "Selecciona una opción: ");
@@ -690,14 +692,6 @@ public class Main {
                     break;
 
                 case 7:
-                    asignarConductor(gestionConductores);
-                    break;
-
-                case 8:
-                    finalizarViaje(scanner, gestionConductores);
-                    break;
-
-                case 9:
                     mostrarHistorialConductor(scanner, gestionConductores);
                     break;
 
@@ -836,50 +830,7 @@ public class Main {
     }
 
     // -----------------------------------------------------
-    // 7. ASIGNAR CONDUCTOR
-    // -----------------------------------------------------
-
-    private static void asignarConductor(
-            GestionConductores gestionConductores) {
-
-        System.out.println("\n===== ASIGNAR CONDUCTOR =====");
-
-        Conductor conductor =
-                gestionConductores.asignarConductor();
-
-        if (conductor == null) {
-            System.out.println("No hay conductores disponibles.");
-            return;
-        }
-
-        System.out.println("¡Conductor asignado correctamente!");
-        mostrarInformacionConductor(conductor);
-    }
-
-    // -----------------------------------------------------
-    // 8. FINALIZAR VIAJE
-    // -----------------------------------------------------
-
-    private static void finalizarViaje(
-            Scanner scanner,
-            GestionConductores gestionConductores) {
-
-        System.out.println("\n===== FINALIZAR VIAJE =====");
-
-        String id = leerTexto(scanner, "ID del conductor: ");
-
-        String descripcion = leerTexto(
-                scanner, "Descripción del viaje realizado: "
-        );
-
-        String resultado =
-                gestionConductores.finalizarViaje(id, descripcion);
-
-        System.out.println(resultado);
-    }
-
-    // -----------------------------------------------------
-    // 9. HISTORIAL DEL CONDUCTOR
+    // 7. HISTORIAL DEL CONDUCTOR
     // -----------------------------------------------------
 
     private static void mostrarHistorialConductor(
