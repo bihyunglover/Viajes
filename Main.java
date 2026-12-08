@@ -30,6 +30,7 @@ public class Main {
                 System.out.println("1. Administración de usuarios");
                 System.out.println("2. Administración de conductores");
                 System.out.println("3. Administración del mapa");
+                System.out.println("4. Historial de ViaJes");
                 System.out.println("0. Salir del programa");
 
                 opcion = leerEntero(scanner, "Selecciona un módulo: ");
@@ -46,6 +47,10 @@ public class Main {
 
                     case 3:
                         menuMapa(scanner, gestionMapa);
+                        break;
+
+                    case 4:
+                        mostrarHistorial(scanner, gestion, gestionViajes.consultarViajes());
                         break;
 
                     case 0:
@@ -286,37 +291,8 @@ public class Main {
 
     // -----------------------------------------------------
     // 4. CONSULTAR HISTORIAL DE VIAJES
+    // esta al final, las dos usan las mismas funciones.
     // -----------------------------------------------------
-
-    private static void mostrarHistorial(
-            Scanner scanner,
-            GestionUsuarios gestion,
-            List<Viaje> listaViajes) {
-
-        System.out.println("\n===== HISTORIAL DE VIAJES =====");
-
-        String id = leerTexto(scanner, "Ingrese ID del usuario: ");
-
-        Stack<Viaje> historial =
-                gestion.consultarHistorialViajes(id, listaViajes);
-
-        if (historial == null) {
-
-            System.out.println("Este usuario no existe.");
-
-        } else if (historial.isEmpty()) {
-
-            System.out.println("El usuario no tiene viajes registrados.");
-
-        } else {
-
-            System.out.println("\n--- HISTORIAL DEL USUARIO " + id + " ---");
-
-            while (!historial.isEmpty()) {
-                System.out.println(historial.pop());
-            }
-        }
-    }
 
     // -----------------------------------------------------
     // 5. CONSULTAR CANTIDAD DE VIAJES
@@ -773,6 +749,55 @@ public class Main {
 
         for (String conexion : conexiones) {
             System.out.println(conexion);
+        }
+    }
+
+    // -----------------------------------------------------
+    // Modulo 6 CONSULTAR HISTORIAL DE VIAJES
+    // Reutiliza GestionUsuarios.consultarHistorialViajes y Viaje.toString()
+    // -----------------------------------------------------
+
+    private static void mostrarHistorial(
+            Scanner scanner,
+            GestionUsuarios gestion,
+            List<Viaje> listaViajes) {
+
+        System.out.println("\n===== HISTORIAL DE VIAJES =====");
+
+        String id = leerTexto(scanner, "Ingrese ID del usuario: ");
+
+        Stack<Viaje> historial =
+                gestion.consultarHistorialViajes(id, listaViajes);
+
+        imprimirHistorialViajes(
+                id,
+                historial,
+                "Este usuario no existe.",
+                "El usuario no tiene viajes registrados."
+        );
+    }
+
+    // Método único para imprimir pilas de Viaje sin repetir código.
+    private static void imprimirHistorialViajes(
+            String id,
+            Stack<Viaje> historial,
+            String mensajeNoExiste,
+            String mensajeVacio) {
+
+        if (historial == null) {
+            System.out.println(mensajeNoExiste);
+            return;
+        }
+
+        if (historial.isEmpty()) {
+            System.out.println(mensajeVacio);
+            return;
+        }
+
+        System.out.println("\n--- HISTORIAL DEL USUARIO " + id + " ---");
+
+        while (!historial.isEmpty()) {
+            System.out.println(historial.pop());
         }
     }
 }
