@@ -215,6 +215,13 @@ public class GestionConductores {
         return conductor;
     }
 
+    // Devuelve a un conductor a la cola cuando su viaje se cancela antes de iniciar.
+    // Vuelve a estar "Disponible" y entra al final de la cola (FIFO).
+     
+    public void reincorporarConductor(Conductor conductor) {
+        conductor.setEstado("Disponible");
+        colaConductores.offer(conductor);
+    }
 
     /*
      * Registra la finalización de un viaje.
