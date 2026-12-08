@@ -1,5 +1,3 @@
-
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Stack;
@@ -8,12 +6,17 @@ public class Main {
 
     public static void main(String[] args) {
 
-        // Crear los administradores de cada módulo.
+        // Administradores de los módulos.
         GestionUsuarios gestion = new GestionUsuarios();
         GestionConductores gestionConductores = new GestionConductores();
+        GestionMapa gestionMapa = new GestionMapa();
 
-        // Lista general donde se almacenan las solicitudes de viaje.
-        List<Viaje> listaViajes = new ArrayList<>();
+        // Administrador central de los viajes.
+        GestionViajes gestionViajes = new GestionViajes(
+                gestion,
+                gestionConductores,
+                gestionMapa
+        );
 
         // Un único Scanner para todo el programa.
         try (Scanner scanner = new Scanner(System.in)) {
@@ -26,6 +29,7 @@ public class Main {
                 System.out.println("======================================");
                 System.out.println("1. Administración de usuarios");
                 System.out.println("2. Administración de conductores");
+                System.out.println("3. Administración del mapa");
                 System.out.println("0. Salir del programa");
 
                 opcion = leerEntero(scanner, "Selecciona un módulo: ");
@@ -33,11 +37,15 @@ public class Main {
                 switch (opcion) {
 
                     case 1:
-                        menuUsuarios(scanner, gestion, listaViajes);
+                        menuUsuarios(scanner, gestion, gestionViajes);
                         break;
 
                     case 2:
                         menuConductores(scanner, gestionConductores);
+                        break;
+
+                    case 3:
+                        menuMapa(scanner, gestionMapa);
                         break;
 
                     case 0:
@@ -91,8 +99,13 @@ public class Main {
         }
     }
 
-    // Lee números decimales y acepta punto o coma decimal.
-    private static double leerDecimal(Scanner scanner, String mensaje) {
+    // =====================================================
+    // MÓDULO 5: LECTURA DE DISTANCIAS DEL GRAFO
+    // Permite distancias positivas o iguales a cero.
+    // =====================================================
+
+    private static double leerDistancia(
+            Scanner scanner, String mensaje) {
 
         while (true) {
 
@@ -102,16 +115,19 @@ public class Main {
                     .replace(',', '.');
 
             try {
-                double numero = Double.parseDouble(entrada);
+                double distancia = Double.parseDouble(entrada);
 
-                if (Double.isFinite(numero) && numero > 0) {
-                    return numero;
+                if (Double.isFinite(distancia) && distancia >= 0) {
+                    return distancia;
                 }
 
-                System.out.println("La cantidad debe ser mayor que cero.");
+                System.out.println(
+                        "Error: La distancia debe ser positiva o igual a cero.");
 
             } catch (NumberFormatException e) {
-                System.out.println("Error: Introduce una cantidad válida.");
+
+                System.out.println(
+                        "Error: Introduce una distancia válida.");
             }
         }
     }
@@ -123,7 +139,7 @@ public class Main {
     public static void menuUsuarios(
             Scanner scanner,
             GestionUsuarios gestion,
-            List<Viaje> listaViajes) {
+            GestionViajes gestionViajes) {
 
         int opcion;
 
@@ -157,15 +173,20 @@ public class Main {
                     break;
 
                 case 4:
-                    mostrarHistorial(scanner, gestion, listaViajes);
+                    mostrarHistorial(
+                            scanner, gestion,
+                            gestionViajes.consultarViajes());
                     break;
 
                 case 5:
-                    mostrarCantidadViajes(scanner, gestion, listaViajes);
+                    mostrarCantidadViajes(
+                            scanner, gestion,
+                            gestionViajes.consultarViajes());
                     break;
 
                 case 6:
-                    registrarSolicitudViaje(scanner, gestion, listaViajes);
+                    registrarSolicitudViaje(
+                            scanner, gestion, gestionViajes);
                     break;
 
                 case 7:
@@ -322,60 +343,37 @@ public class Main {
         }
     }
 
-    // -----------------------------------------------------
-    // 6. REGISTRAR SOLICITUD DE VIAJE
-    // -----------------------------------------------------
+    // =====================================================
+    // MÓDULO 4 Y MÓDULO 5: REGISTRO DE SOLICITUD DE VIAJE
+    // =====================================================
 
     private static void registrarSolicitudViaje(
             Scanner scanner,
             GestionUsuarios gestion,
-            List<Viaje> listaViajes) {
+            GestionViajes gestionViajes) {
 
         System.out.println("\n===== SOLICITAR VIAJE =====");
 
-        String idUsuario = leerTexto(scanner, "ID del usuario: ");
+        String idUsuario = leerTexto(
+                scanner, "ID del usuario: ");
 
-        Usuario usuario = gestion.buscarUsuarioPorId(idUsuario);
+        String origen = leerTexto(
+                scanner, "ID de la ubicación de origen: ");
 
-        if (usuario == null) {
-            System.out.println("No se puede solicitar el viaje.");
-            System.out.println("El usuario no está registrado.");
-            return;
+        String destino = leerTexto(
+                scanner, "ID de la ubicación de destino: ");
+
+        // La gestión central valida los datos, calcula la ruta
+        // mediante Dijkstra y asigna un conductor disponible.
+        ResultadoSolicitud resultado =
+                gestionViajes.solicitarViaje(
+                        idUsuario, origen, destino);
+
+        System.out.println("\n" + resultado.getMensaje());
+
+        if (resultado.isExitoso()) {
+            System.out.println(resultado.getViaje());
         }
-
-        String origen = leerTexto(scanner, "Lugar de origen: ");
-        String destino = leerTexto(scanner, "Lugar de destino: ");
-
-        if (origen.equalsIgnoreCase(destino)) {
-            System.out.println("El origen y el destino no pueden ser iguales.");
-            return;
-        }
-
-        double distancia = leerDecimal(
-                scanner, "Distancia estimada en kilómetros: "
-        );
-
-        // Generar un ID consecutivo.
-        String idViaje = String.format(
-                "V%03d", listaViajes.size() + 1
-        );
-
-        // Crear el objeto Viaje con los datos proporcionados.
-        Viaje nuevoViaje = new Viaje(
-                idViaje,
-                idUsuario,
-                origen,
-                destino,
-                distancia,
-                "Solicitado"
-        );
-
-        // Agregar la solicitud a la lista general.
-        listaViajes.add(nuevoViaje);
-
-        System.out.println("\n¡Solicitud registrada correctamente!");
-        System.out.println(nuevoViaje);
-        System.out.println("ID de solicitud: " + idViaje);
     }
 
     // =====================================================
@@ -670,5 +668,111 @@ public class Main {
         System.out.println("Placas: " + conductor.getPlacas());
         System.out.println("Estado: " + conductor.getEstado());
         System.out.println("--------------------------------------");
+    }
+
+    // =====================================================
+    //                  MÓDULO DEL MAPA
+    // =====================================================
+
+    public static void menuMapa(
+            Scanner scanner,
+            GestionMapa gestionMapa) {
+
+        int opcion;
+
+        do {
+
+            System.out.println("\n======================================");
+            System.out.println("         ADMINISTRACIÓN DEL MAPA");
+            System.out.println("======================================");
+            System.out.println("1. Registrar ubicación");
+            System.out.println("2. Registrar conexión entre ubicaciones");
+            System.out.println("3. Ver ubicaciones registradas");
+            System.out.println("4. Ver conexiones registradas");
+            System.out.println("0. Volver al menú principal");
+
+            opcion = leerEntero(scanner, "Selecciona una opción: ");
+
+            switch (opcion) {
+
+                case 1:
+                    registrarUbicacion(scanner, gestionMapa);
+                    break;
+
+                case 2:
+                    registrarConexion(scanner, gestionMapa);
+                    break;
+
+                case 3:
+                    mostrarUbicaciones(gestionMapa);
+                    break;
+
+                case 4:
+                    mostrarConexiones(gestionMapa);
+                    break;
+
+                case 0:
+                    System.out.println("Volviendo al menú principal...");
+                    break;
+
+                default:
+                    System.out.println("Opción no válida.");
+            }
+
+        } while (opcion != 0);
+    }
+
+    private static void registrarUbicacion(
+            Scanner scanner,
+            GestionMapa gestionMapa) {
+
+        System.out.println("\n===== REGISTRAR UBICACIÓN =====");
+
+        String id = leerTexto(scanner, "ID de la ubicación: ");
+        String nombre = leerTexto(scanner, "Nombre de la ubicación: ");
+
+        String resultado = gestionMapa.registrarUbicacion(id, nombre);
+
+        System.out.println(resultado);
+    }
+
+    private static void registrarConexion(
+            Scanner scanner,
+            GestionMapa gestionMapa) {
+
+        System.out.println("\n===== REGISTRAR CONEXIÓN =====");
+
+        String origen = leerTexto(scanner, "ID de la ubicación A: ");
+        String destino = leerTexto(scanner, "ID de la ubicación B: ");
+
+        double distancia = leerDistancia(
+                scanner, "Distancia en kilómetros: ");
+
+        String resultado = gestionMapa.registrarConexion(
+                origen, destino, distancia);
+
+        System.out.println(resultado);
+    }
+
+    private static void mostrarUbicaciones(GestionMapa gestionMapa) {
+
+        System.out.println("\n===== UBICACIONES REGISTRADAS =====");
+        System.out.println("La consulta de ubicaciones no está disponible.");
+    }
+
+    private static void mostrarConexiones(GestionMapa gestionMapa) {
+
+        System.out.println("\n===== CONEXIONES REGISTRADAS =====");
+
+        List<String> conexiones = gestionMapa.consultarConexiones();
+
+        if (conexiones.isEmpty()) {
+            System.out.println("No hay conexiones registradas.");
+            return;
+        }
+
+        for (String conexion : conexiones) {
+            System.out.println(conexion);
+        }
     }
 }
