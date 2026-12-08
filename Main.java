@@ -144,8 +144,7 @@ public class Main {
             System.out.println("3. Modificar información de usuario");
             System.out.println("4. Consultar historial de viajes");
             System.out.println("5. Consultar cantidad de viajes");
-            System.out.println("6. Registrar solicitud de viaje");
-            System.out.println("7. Volver al menú principal");
+            System.out.println("6. Volver al menú principal");
 
             opcion = leerEntero(scanner, "Selecciona una opción: ");
 
@@ -172,10 +171,6 @@ public class Main {
                     break;
 
                 case 6:
-                    registrarSolicitudViaje(scanner, gestion, listaViajes);
-                    break;
-
-                case 7:
                     System.out.println("Volviendo al menú principal...");
                     break;
 
@@ -183,7 +178,7 @@ public class Main {
                     System.out.println("Opción no válida.");
             }
 
-        } while (opcion != 7);
+        } while (opcion != 6);
     }
 
     // -----------------------------------------------------
@@ -328,63 +323,6 @@ public class Main {
                     + " viaje(s) registrado(s).");
         }
     }
-
-    // -----------------------------------------------------
-    // 6. REGISTRAR SOLICITUD DE VIAJE
-    // -----------------------------------------------------
-
-    private static void registrarSolicitudViaje(
-            Scanner scanner,
-            GestionUsuarios gestion,
-            List<Viaje> listaViajes) {
-
-        System.out.println("\n===== SOLICITAR VIAJE =====");
-
-        String idUsuario = leerTexto(scanner, "ID del usuario: ");
-
-        Usuario usuario = gestion.buscarUsuarioPorId(idUsuario);
-
-        if (usuario == null) {
-            System.out.println("No se puede solicitar el viaje.");
-            System.out.println("El usuario no está registrado.");
-            return;
-        }
-
-        String origen = leerTexto(scanner, "Lugar de origen: ");
-        String destino = leerTexto(scanner, "Lugar de destino: ");
-
-        if (origen.equalsIgnoreCase(destino)) {
-            System.out.println("El origen y el destino no pueden ser iguales.");
-            return;
-        }
-
-        double distancia = leerDecimal(
-                scanner, "Distancia estimada en kilómetros: "
-        );
-
-        // Generar un ID consecutivo.
-        String idViaje = String.format(
-                "V%03d", listaViajes.size() + 1
-        );
-
-        // Crear el objeto Viaje con los datos proporcionados.
-        Viaje nuevoViaje = new Viaje(
-                idViaje,
-                idUsuario,
-                origen,
-                destino,
-                distancia,
-                "Solicitado"
-        );
-
-        // Agregar la solicitud a la lista general.
-        listaViajes.add(nuevoViaje);
-
-        System.out.println("\n¡Solicitud registrada correctamente!");
-        System.out.println(nuevoViaje);
-        System.out.println("ID de solicitud: " + idViaje);
-    }
-
 
     // =====================================================
     // MÓDULO DEL MAPA
@@ -562,6 +500,139 @@ public class Main {
         System.out.println("\nRuta encontrada:");
         System.out.println(texto);
         System.out.println("Distancia total: " + ruta.getDistanciaTotal() + " km");
+    }
+
+    // =====================================================
+    // MÓDULO DE SOLICITUDES DE VIAJE
+    // =====================================================
+
+    public static void menuViajes(
+            Scanner scanner,
+            GestionViajes gestionViajes,
+            GestionMapa gestionMapa) {
+
+        int opcion;
+        do {
+            System.out.println("\n======================================");
+            System.out.println("       GESTIÓN DE SOLICITUDES DE VIAJE");
+            System.out.println("======================================");
+            System.out.println("1. Solicitar un viaje");
+            System.out.println("2. Iniciar viaje (conductor)");
+            System.out.println("3. Completar viaje (conductor)");
+            System.out.println("4. Cancelar viaje");
+            System.out.println("5. Consultar viajes");
+            System.out.println("0. Volver al menú principal");
+            opcion = leerEntero(scanner, "Selecciona una opción: ");
+
+            switch (opcion) {
+                case 1:
+                    solicitarViaje(scanner, gestionViajes, gestionMapa);
+                    break;
+                case 2:
+                    iniciarViaje(scanner, gestionViajes);
+                    break;
+                case 3:
+                    completarViaje(scanner, gestionViajes);
+                    break;
+                case 4:
+                    cancelarViaje(scanner, gestionViajes);
+                    break;
+                case 5:
+                    consultarViajes(gestionViajes);
+                    break;
+                case 0:
+                    System.out.println("Volviendo al menú principal...");
+                    break;
+                default:
+                    System.out.println("Opción no válida.");
+            }
+        } while (opcion != 0);
+    }
+
+    // 1. SOLICITAR VIAJE
+    private static void solicitarViaje(
+            Scanner scanner,
+            GestionViajes gestionViajes,
+            GestionMapa gestionMapa) {
+
+        System.out.println("\n======================================");
+        System.out.println("            SOLICITAR VIAJE");
+        System.out.println("======================================");
+
+        String idUsuario = leerTexto(scanner, "Ingrese ID del usuario: ");
+
+        System.out.println("\nSeleccione ubicación de origen y destino:");
+        mostrarUbicaciones(gestionMapa);
+
+        String origen = leerTexto(scanner, "Origen (ID): ");
+        String destino = leerTexto(scanner, "Destino (ID): ");
+
+        System.out.println("\nBuscando conductor disponible y calculando ruta óptima...");
+        ResultadoSolicitud resultado =
+                gestionViajes.solicitarViaje(idUsuario, origen, destino);
+
+        // Si falló alguna validación, se muestra el motivo.
+        if (!resultado.isExitoso()) {
+            System.out.println("No se pudo solicitar el viaje: " + resultado.getMensaje());
+            return;
+        }
+
+        Viaje viaje = resultado.getViaje();
+        Conductor conductor = viaje.getConductor();
+
+        System.out.println("\nConductor asignado:");
+        System.out.println("ID: " + conductor.getId());
+        System.out.println("Nombre: " + conductor.getNombre());
+        System.out.println("Vehículo: " + conductor.getVehiculo());
+        System.out.println("Placas: " + conductor.getPlacas());
+
+        System.out.println("\nRuta encontrada:");
+        System.out.println(viaje.getRutaTexto());
+        System.out.println("Distancia total: " + viaje.getDistancia() + " km");
+
+        System.out.println("\n======================================");
+        System.out.println("            VIAJE REGISTRADO");
+        System.out.println("======================================");
+        System.out.println("ID del viaje: " + viaje.getIdViaje());
+        System.out.println("Usuario: " + viaje.getIdUsuario());
+        System.out.println("Conductor: " + conductor.getId());
+        System.out.println("Estado: " + viaje.getEstado().toUpperCase());
+        System.out.println("======================================");
+    }
+
+    // 2. INICIAR VIAJE
+    private static void iniciarViaje(Scanner scanner, GestionViajes gestionViajes) {
+        System.out.println("\n===== INICIAR VIAJE =====");
+        String idViaje = leerTexto(scanner, "ID del viaje: ");
+        System.out.println(gestionViajes.iniciarViaje(idViaje));
+    }
+
+    // 3. COMPLETAR VIAJE
+    private static void completarViaje(Scanner scanner, GestionViajes gestionViajes) {
+        System.out.println("\n===== COMPLETAR VIAJE =====");
+        String idViaje = leerTexto(scanner, "ID del viaje: ");
+        System.out.println(gestionViajes.completarViaje(idViaje));
+    }
+
+    // 4. CANCELAR VIAJE
+    private static void cancelarViaje(Scanner scanner, GestionViajes gestionViajes) {
+        System.out.println("\n===== CANCELAR VIAJE =====");
+        String idViaje = leerTexto(scanner, "ID del viaje: ");
+        System.out.println(gestionViajes.cancelarViaje(idViaje));
+    }
+
+    // 5. CONSULTAR VIAJES
+    private static void consultarViajes(GestionViajes gestionViajes) {
+        System.out.println("\n===== VIAJES REGISTRADOS =====");
+        List<Viaje> viajes = gestionViajes.consultarViajes();
+
+        if (viajes.isEmpty()) {
+            System.out.println("No hay viajes registrados.");
+            return;
+        }
+        for (Viaje viaje : viajes) {
+            System.out.println(viaje);
+        }
     }
     
     // =====================================================
