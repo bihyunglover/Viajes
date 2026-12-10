@@ -18,6 +18,35 @@ public class Main {
                 gestionMapa
         );
 
+        
+        // USUARIOS
+
+        gestion.registrarUsuario(new Usuario(
+                "U1", "Giovanni", "6241234567",
+                "cesar@correo.com"));
+
+        gestion.registrarUsuario(new Usuario(
+                "U2", "Dulce", "6242345678",
+                "carlos@correo.com"));
+
+        gestion.registrarUsuario(new Usuario(
+                "U3", "Erandi", "6243456789",
+                "ana@correo.com"));
+        
+        // CONDUCTORES
+
+        gestionConductores.registrarConductor(
+                "C1", "Christian Nohemy", "6244567890",
+                "Nissan Versa", "ABC-123");
+
+        gestionConductores.registrarConductor(
+                "C2", "Maria Fernanda", "6245678901",
+                "Toyota Corolla", "DEF-456");
+
+        // Conectar conductores
+        gestionConductores.conectarConductor("C1");
+        gestionConductores.conectarConductor("C2");
+
         // Un único Scanner para todo el programa.
         try (Scanner scanner = new Scanner(System.in)) {
 
